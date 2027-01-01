@@ -1,5 +1,6 @@
 app/config.php
 assets/tneb-logo.png
+assets/tnpdcl-logo.webp
 *.sql.gz
 *.backup.sql
 *.log
