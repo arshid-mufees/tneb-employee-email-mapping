@@ -1,0 +1,7 @@
+app/config.php
+assets/tneb-logo.png
+*.sql.gz
+*.backup.sql
+*.log
+*.zip
+.env
