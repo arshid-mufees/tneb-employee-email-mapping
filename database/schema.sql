@@ -1,0 +1,51 @@
+CREATE TABLE IF NOT EXISTS departments (
+ id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL UNIQUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS business_units (
+ id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL UNIQUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS employees (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ employee_code VARCHAR(32) NOT NULL UNIQUE, position_code VARCHAR(32) NOT NULL UNIQUE,
+ full_name VARCHAR(120) NOT NULL, designation VARCHAR(100) NOT NULL,
+ department_id INT UNSIGNED NOT NULL, unit_id INT UNSIGNED NOT NULL,
+ city VARCHAR(80) NOT NULL, country VARCHAR(80) NOT NULL DEFAULT 'India', hire_date DATE NOT NULL,
+ official_email VARCHAR(191) NULL UNIQUE, personal_email VARCHAR(191) NULL, mobile VARCHAR(20) NULL,
+ manager_id BIGINT UNSIGNED NULL, role ENUM('employee','manager','admin') NOT NULL DEFAULT 'employee',
+ password_hash VARCHAR(255) NOT NULL, active TINYINT(1) NOT NULL DEFAULT 1,
+ must_change TINYINT(1) NOT NULL DEFAULT 1, auth_version INT UNSIGNED NOT NULL DEFAULT 1,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ FOREIGN KEY (department_id) REFERENCES departments(id), FOREIGN KEY (unit_id) REFERENCES business_units(id),
+ FOREIGN KEY (manager_id) REFERENCES employees(id), INDEX (manager_id,active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS change_requests (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ employee_id BIGINT UNSIGNED NOT NULL, requester_id BIGINT UNSIGNED NOT NULL, manager_id BIGINT UNSIGNED NOT NULL,
+ old_values LONGTEXT NOT NULL, new_values LONGTEXT NOT NULL, reason VARCHAR(500) NOT NULL,
+ status ENUM('pending_manager','pending_admin','approved','rejected') NOT NULL DEFAULT 'pending_manager',
+ manager_note VARCHAR(500) NULL, admin_note VARCHAR(500) NULL,
+ manager_reviewed_at DATETIME NULL, admin_reviewed_at DATETIME NULL, admin_id BIGINT UNSIGNED NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ FOREIGN KEY(employee_id) REFERENCES employees(id), FOREIGN KEY(requester_id) REFERENCES employees(id),
+ FOREIGN KEY(manager_id) REFERENCES employees(id), FOREIGN KEY(admin_id) REFERENCES employees(id),
+ INDEX(employee_id,status), INDEX(manager_id,status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS notifications (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, employee_id BIGINT UNSIGNED NOT NULL,
+ message VARCHAR(500) NOT NULL, read_at DATETIME NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(employee_id) REFERENCES employees(id), INDEX(employee_id,read_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS email_outbox (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, employee_id BIGINT UNSIGNED NOT NULL,
+ message VARCHAR(500) NOT NULL, status ENUM('pending','sending','sent','failed','skipped') DEFAULT 'pending',
+ attempts INT UNSIGNED NOT NULL DEFAULT 0, last_error VARCHAR(250) NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(employee_id) REFERENCES employees(id), INDEX(status,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS audit_log (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, actor_id BIGINT UNSIGNED NULL, action VARCHAR(80) NOT NULL,
+ subject_id BIGINT UNSIGNED NULL, detail LONGTEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(actor_id) REFERENCES employees(id), INDEX(created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS login_attempts (
+ key_hash CHAR(64) PRIMARY KEY, attempts INT UNSIGNED NOT NULL DEFAULT 0, window_start DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
