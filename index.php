@@ -110,7 +110,11 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 }
 $flash=$_SESSION['flash']??null;unset($_SESSION['flash']);
 if($u&&$u['must_change'])$page='password';
-if($u&&in_array($page,['audit','organization','import','outbox'],true)&&$u['role']!=='admin')err('Admin access required.');
+if($u&&in_array($page,['audit','organization','import','outbox','add'],true)&&$u['role']!=='admin')err('Admin access required.');
+if($u&&$page==='employee'){
+    $target=get_employee($db,(int)get('id'));
+    if(!$target||!can_view($u,$target))err('Employee record outside your access scope.');
+}
 if($page==='export'){
     if(!$u||$u['must_change'])err('Sign in and change your password.');
     audit($db,(int)$u['id'],'employee.export',null,['scope'=>$u['role']]);
