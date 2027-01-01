@@ -128,6 +128,7 @@ $managers=$u&&$u['role']==='admin'?all($db,"SELECT id,CONCAT(employee_code,' · 
 function nav_link(string $id,string $label,string $symbol,string $active):void{echo '<a href="?page='.h($id).'" class="navitem '.($id===$active?'selected':'').'"><span class="navsymbol">'.h($symbol).'</span>'.h($label).'</a>';}
 function logo():void{
     if(is_file(__DIR__.'/assets/tnpdcl-logo.webp'))echo '<img class="brandmark" src="assets/tnpdcl-logo.webp" alt="TNPDCL emblem">';
+    elseif(is_file(__DIR__.'/assets/tnpdcl-logo.php'))echo '<img class="brandmark" src="assets/tnpdcl-logo.php" alt="TNPDCL emblem">';
     elseif(is_file(__DIR__.'/assets/tneb-logo.png'))echo '<img class="brandmark" src="assets/tneb-logo.png" alt="Corporation emblem">';
     else echo '<span class="brandmark fallback" aria-label="Electricity services">ϟ</span>';
 }
