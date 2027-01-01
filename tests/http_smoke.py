@@ -1,5 +1,6 @@
 """Test actual HTML routes and form handling against a seeded disposable instance."""
 import os
+import hashlib
 import re
 from http.cookiejar import CookieJar
 from urllib.parse import urlencode
@@ -31,9 +32,14 @@ def login(identifier):
     c = new_client()
     status, body, _ = request(c)
     check(status == 200 and "Welcome back" in body, "login page")
+    check('src="assets/tnpdcl-logo.php"' in body or 'src="assets/tnpdcl-logo.webp"' in body, "bundled TNPDCL logo is displayed")
     status, body, _ = request(c, "", {"csrf": token(body), "action": "login", "identifier": identifier, "password": PASSWORD})
     check(status == 200 and "Overview" in body, f"{identifier} login through form")
     return c, body
+
+with new_client().open(BASE + "assets/tnpdcl-logo.php", timeout=10) as logo:
+    check(logo.status == 200 and logo.headers.get_content_type() == "image/webp", "bundled logo served as WebP")
+    check(hashlib.sha256(logo.read()).hexdigest() == "93c3ce8d7f4553c72660100df53389f0b2f6054b82e74efd4c6105eb14fdafec", "logo bytes match supplied original")
 
 employee, home = login("updated0007@example.invalid")
 status, body, _ = request(employee, "?page=employees")
