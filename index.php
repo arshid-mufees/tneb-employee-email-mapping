@@ -102,7 +102,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
                 $rows=[];while(($row=fgetcsv($handle,0,',','"',''))!==false){if($row===[null])continue;require_ok(count($row)===count($expected)&&count($rows)<500,'Invalid columns or over 500 rows.');$rows[]=array_combine($expected,$row);}
                 fclose($handle);require_ok(count($rows)>0,'No employee rows.');
                 tx($db,function()use($db,$rows,$p,$u){foreach($rows as $row)add_employee($db,$row+['role'=>'employee'],$p,(int)$u['id']);audit($db,(int)$u['id'],'employee.import',null,['count'=>count($rows)]);});
-                flash(count($rows).' fictional employee accounts imported.');go('employees');
+                flash(count($rows).' employee accounts imported.');go('employees');
             default:throw new DomainException('Unknown action.');
         }
     }catch(DomainException $e){flash($e->getMessage(),'error');go($u?($u['must_change']?'password':(in_array($page,['employees','employee','requests','organization','import','password'],true)?$page:'dashboard')):'dashboard',$page==='employee'?['id'=>get('id')]:[]);}
@@ -126,24 +126,54 @@ if($page==='export'){
 $deps=$u?all($db,'SELECT * FROM departments ORDER BY name'):[];$units=$u?all($db,'SELECT * FROM business_units ORDER BY name'):[];
 $managers=$u&&$u['role']==='admin'?all($db,"SELECT id,CONCAT(employee_code,' · ',full_name) AS name FROM employees WHERE role='manager' AND active=1 ORDER BY employee_code"):[];
 function nav_link(string $id,string $label,string $symbol,string $active):void{echo '<a href="?page='.h($id).'" class="navitem '.($id===$active?'selected':'').'"><span class="navsymbol">'.h($symbol).'</span>'.h($label).'</a>';}
-function logo():void{if(is_file(__DIR__.'/assets/tneb-logo.png'))echo '<img class="brandmark" src="assets/tneb-logo.png" alt="TNEB logo">';else echo '<span class="brandmark fallback" aria-label="Electricity mapping portfolio">ϟ</span>';}
+function logo():void{
+    if(is_file(__DIR__.'/assets/tnpdcl-logo.webp'))echo '<img class="brandmark" src="assets/tnpdcl-logo.webp" alt="TNPDCL emblem">';
+    elseif(is_file(__DIR__.'/assets/tneb-logo.png'))echo '<img class="brandmark" src="assets/tneb-logo.png" alt="Corporation emblem">';
+    else echo '<span class="brandmark fallback" aria-label="Electricity services">ϟ</span>';
+}
+function masthead():void{ ?>
+<header class="masthead">
+    <a class="masthead-brand" href="?" aria-label="Employee Email Mapping home">
+        <?php logo(); ?>
+        <span class="masthead-copy"><strong>Tamil Nadu Power Distribution Corporation Limited</strong><span>TNPDCL <span class="masthead-separator">|</span> Data Centre</span></span>
+    </a>
+    <div class="masthead-context"><strong>Employee Services</strong><span>Employee Email Mapping System</span></div>
+</header>
+<?php }
 ?><!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Employee Email Mapping · TNEB Portfolio</title><link rel="stylesheet" href="assets/style.css"><script src="assets/app.js" defer></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Employee Email Mapping System | TNPDCL Data Centre</title><link rel="stylesheet" href="assets/style.css?v=1.1"><script src="assets/app.js?v=1.1" defer></script></head>
 <body>
+<?php masthead(); ?>
 <?php if(!$u): ?>
-<main class="login-shell"><section class="login-hero"><div class="hero-brand"><?php logo(); ?><div><b>TNEB</b><small>Internship portfolio reconstruction</small></div></div><div><p class="eyebrow">EMPLOYEE INFORMATION SERVICES</p><h1>Employee email<br>mapping system.</h1><p class="hero-copy">A central directory for employee records, contact details and verified changes.</p><div class="hero-line"></div><p class="hero-note">Independent demonstration · Fictional data only</p></div><p class="hero-note">Employee information • Role-based access • Approval workflow</p></section><section class="login-content"><div class="login-card"><div class="kicker">SECURE SIGN IN</div><h2>Welcome back</h2><p class="muted">Enter your employee ID or mapped official email.</p>
+<div class="portal-band"><span>Employee Email Mapping System</span><span class="portal-band-right">Data Centre</span></div>
+<main class="login-shell">
+    <section class="login-hero">
+        <p class="kicker">EMPLOYEE SERVICES</p>
+        <h1>Employee Email<br>Mapping System</h1>
+        <p class="hero-copy">Manage official email mappings, employee information and correction requests through a centralized employee services portal.</p>
+        <div class="hero-line"></div>
+        <div class="service-list">
+            <div class="service-row"><span class="service-icon">✉</span><div><strong>Email mapping</strong><small>View and maintain official employee email details.</small></div></div>
+            <div class="service-row"><span class="service-icon">▤</span><div><strong>Employee information</strong><small>Access records according to your assigned role.</small></div></div>
+            <div class="service-row"><span class="service-icon">⇄</span><div><strong>Approval workflow</strong><small>Submit and track changes through manager and admin review.</small></div></div>
+        </div>
+    </section>
+    <section class="login-content"><div class="login-card">
+        <div class="login-card-bar"><span>Employee login</span><button class="iconbutton" id="theme-toggle" type="button" aria-label="Toggle light or dark mode">◐</button></div>
+        <div class="login-card-body"><h2>Welcome back</h2><p class="muted">Sign in with your employee ID or official email.</p>
 <?php if($flash):?><div class="alert <?=h($flash['type'])?>"><?=h($flash['msg'])?></div><?php endif;?>
 <?=form_start('login')?><label>Employee ID or official email<input name="identifier" autocomplete="username" required maxlength="191" placeholder="EMP0001"></label><label>Password<input type="password" name="password" autocomplete="current-password" required maxlength="72"></label><button class="primary full">Sign in</button></form>
-<?php if($cfg['demo_mode']??false):?><div class="demo-note"><b>Local demonstration</b><p>Use the account IDs and password specified during setup. Never use real employee credentials.</p></div><?php endif;?>
-<div class="login-footer">Unofficial academic project. Not connected to TNEB systems.</div></div></section></main>
+<div class="login-footer">Access is restricted to registered employee accounts.</div></div></div></section></main>
+<footer class="portal-footer">Employee Email Mapping System <span>·</span> Data Centre</footer>
 <?php else:
 $unread=one($db,'SELECT COUNT(*) AS n FROM notifications WHERE employee_id=? AND read_at IS NULL',[$u['id']])['n'];
 ?>
-<div class="app"><aside class="sidebar"><div class="brand"><?php logo();?><div><strong>TNEB · EEMS</strong><small>Portfolio system</small></div></div><p class="navlabel">WORKSPACE</p>
+<div class="portal-band"><span>Employee Email Mapping System</span><span class="portal-band-right">Data Centre <span class="band-divider">|</span> <?=h(label_role($u['role']))?></span></div>
+<div class="app"><aside class="sidebar" id="portal-sidebar"><div class="navheading">Navigation</div><p class="navlabel">EMPLOYEE SERVICES</p>
 <?php nav_link('dashboard','Overview','⌂',$page); nav_link('employees',$u['role']==='employee'?'My record':'Employee directory','▤',$page);nav_link('requests','Change requests','⇄',$page);nav_link('notifications','Notifications'.($unread?" ($unread)":''),'◉',$page);?>
 <?php if($u['role']==='admin'):?><p class="navlabel">ADMINISTRATION</p><?php nav_link('organization','Organization','▦',$page);nav_link('import','CSV import','↑',$page);nav_link('audit','Audit log','≡',$page);nav_link('outbox','Email queue','✉',$page);endif;?>
-<p class="navlabel">ACCOUNT</p><?php nav_link('password','Change password','⚿',$page);?><div class="sidebottom"><span class="dot"></span> <?=($cfg['demo_mode']??false)?'Fictional-data demo':'Portfolio instance'?><br><small>Independent project</small></div></aside>
-<div class="workspace"><header class="topbar"><button type="button" class="secondary menu-toggle" id="menu-toggle">Menu</button><div class="crumb">Employee information services <span>/ <?=h(ucwords(str_replace('_',' ',$page)))?></span></div><div class="topactions"><button class="iconbutton" id="theme-toggle" type="button" aria-label="Toggle light or dark mode">◐</button><div class="avatar"><?=h(strtoupper(substr($u['full_name'],0,1)))?></div><div class="identity"><strong><?=h($u['full_name'])?></strong><small><?=h(label_role($u['role']))?></small></div><?=form_start('logout')?><button class="secondary">Sign out</button></form></div></header><main class="main">
+<p class="navlabel">ACCOUNT</p><?php nav_link('password','Change password','⚿',$page);?><div class="sidebottom"><span class="dot"></span> Signed in <small><?=h($u['employee_code'])?> · <?=h(label_role($u['role']))?></small></div></aside>
+<div class="workspace"><header class="topbar"><button type="button" class="secondary menu-toggle" id="menu-toggle" aria-controls="portal-sidebar" aria-expanded="false">☰ Menu</button><div class="crumb">Employee information services <span>/ <?=h(ucwords(str_replace('_',' ',$page)))?></span></div><div class="topactions"><button class="iconbutton" id="theme-toggle" type="button" aria-label="Toggle light or dark mode">◐</button><div class="avatar"><?=h(strtoupper(substr($u['full_name'],0,1)))?></div><div class="identity"><strong><?=h($u['full_name'])?></strong><small><?=h(label_role($u['role']))?></small></div><?=form_start('logout')?><button class="secondary">Sign out</button></form></div></header><main class="main">
 <?php if($flash):?><div class="alert <?=h($flash['type'])?>" role="status"><?=h($flash['msg'])?></div><?php endif;?>
 <?php if($page==='dashboard'):
 $records=scoped_records($db,$u);$active=array_values(array_filter($records,fn($e)=>$e['active']));$mapped=count(array_filter($active,fn($e)=>$e['official_email']!==null));
@@ -189,7 +219,7 @@ $items=all($db,'SELECT * FROM notifications WHERE employee_id=? ORDER BY id DESC
 <?php elseif($page==='organization'):?>
 <div class="heading"><div><h1>Organization</h1><p class="muted">Manage department and business-unit reference data.</p></div></div><div class="dashboard-grid"><?php foreach(['departments'=>['Departments',$deps],'business_units'=>['Business units',$units]] as $kind=>[$label,$list]):?><section class="panel"><h2><?=$label?></h2><?php foreach($list as $d):?><div class="department-row"><span><?=h($d['name'])?></span><small>ID <?=$d['id']?></small></div><?php endforeach;?><?=form_start('org')?><input type="hidden" name="kind" value="<?=$kind?>"><label>New name<input name="name" maxlength="100" required></label><button class="primary">Add</button></form></section><?php endforeach;?></div>
 <?php elseif($page==='import'):?>
-<div class="heading"><div><h1>CSV import</h1><p class="muted">Create up to 500 new employee accounts in one transaction.</p></div><a class="secondary" href="assets/import-template.csv" download>Download template</a></div><section class="panel"><h2>Upload fictional records</h2><p>Use exact template headers. Department and unit IDs must exist, and the manager ID must identify an active manager. Duplicate employee, position or official email IDs will reject the whole file.</p><?=form_start('import','enctype="multipart/form-data"')?><label>CSV file<input type="file" name="csv" accept=".csv,text/csv" required></label><label>Temporary password for new accounts<input type="password" name="temporary_password" minlength="12" maxlength="72" autocomplete="new-password" required></label><button class="primary">Validate and import</button></form><div class="rule"></div><h3>Reference IDs</h3><p>Departments: <?php foreach($deps as $d):?><?=h($d['id'].': '.$d['name'])?> · <?php endforeach;?></p><p>Business units: <?php foreach($units as $d):?><?=h($d['id'].': '.$d['name'])?> · <?php endforeach;?></p><p>Managers: <?php foreach($managers as $m):?><?=h($m['id'].': '.$m['name'])?> · <?php endforeach;?></p></section>
+<div class="heading"><div><h1>CSV import</h1><p class="muted">Create up to 500 new employee accounts in one transaction.</p></div><a class="secondary" href="assets/import-template.csv" download>Download template</a></div><section class="panel"><h2>Upload employee records</h2><p>Use exact template headers. Department and unit IDs must exist, and the manager ID must identify an active manager. Duplicate employee, position or official email IDs will reject the whole file.</p><?=form_start('import','enctype="multipart/form-data"')?><label>CSV file<input type="file" name="csv" accept=".csv,text/csv" required></label><label>Temporary password for new accounts<input type="password" name="temporary_password" minlength="12" maxlength="72" autocomplete="new-password" required></label><button class="primary">Validate and import</button></form><div class="rule"></div><h3>Reference IDs</h3><p>Departments: <?php foreach($deps as $d):?><?=h($d['id'].': '.$d['name'])?> · <?php endforeach;?></p><p>Business units: <?php foreach($units as $d):?><?=h($d['id'].': '.$d['name'])?> · <?php endforeach;?></p><p>Managers: <?php foreach($managers as $m):?><?=h($m['id'].': '.$m['name'])?> · <?php endforeach;?></p></section>
 <?php elseif($page==='audit'):
 $logs=all($db,'SELECT a.*,e.employee_code AS actor_code FROM audit_log a LEFT JOIN employees e ON e.id=a.actor_id ORDER BY a.id DESC LIMIT 250');?>
 <div class="heading"><div><h1>Audit log</h1><p class="muted">Latest 250 security and data-management events.</p></div></div><section class="panel tablewrap"><table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Subject ID</th><th>Details</th></tr></thead><tbody><?php foreach($logs as $log):?><tr><td><?=h($log['created_at'])?></td><td><?=h($log['actor_code']??'Installer')?></td><td><?=h($log['action'])?></td><td><?=h($log['subject_id'])?></td><td><code><?=h($log['detail'])?></code></td></tr><?php endforeach;?></tbody></table></section>
@@ -199,5 +229,5 @@ $items=all($db,'SELECT n.id,n.status,n.attempts,n.created_at,n.last_error,e.empl
 <?php elseif($page==='password'):?>
 <div class="heading"><div><h1>Change password</h1><p class="muted">Use a unique password of 12–72 characters.</p></div></div><section class="panel narrow"><?php if($u['must_change']):?><div class="alert error">Change your temporary password before continuing.</div><?php endif;?><?=form_start('password')?><label>Current password<input type="password" name="current_password" required autocomplete="current-password"></label><label>New password<input type="password" name="new_password" required minlength="12" maxlength="72" autocomplete="new-password"></label><label>Confirm password<input type="password" name="confirm_password" required minlength="12" maxlength="72" autocomplete="new-password"></label><button class="primary">Update password</button></form></section>
 <?php else: ?><section class="panel"><h1>Page not found</h1><a href="?">Return to dashboard</a></section><?php endif;?>
-<footer>Employee Email Mapping System · Unofficial TNEB internship portfolio · Fictional data only</footer></main></div></div>
+<footer class="workspace-footer">Employee Email Mapping System <span>·</span> Data Centre</footer></main></div></div>
 <?php endif;?></body></html>
