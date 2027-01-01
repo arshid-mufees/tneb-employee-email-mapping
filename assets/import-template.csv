@@ -1,0 +1,2 @@
+employee_code,position_code,full_name,designation,department_id,unit_id,city,country,hire_date,official_email,personal_email,mobile,manager_id
+EMP0101,POS0101,Demo Employee,Technical Assistant,1,1,Chennai,India,2024-01-15,emp0101@example.invalid,,0000000101,2
