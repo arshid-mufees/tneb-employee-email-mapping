@@ -29,3 +29,15 @@ jobs:
           EEMS_TEST_DSN: mysql:host=127.0.0.1;port=3306;dbname=eems_test;charset=utf8mb4
           EEMS_TEST_USER: root
           EEMS_TEST_PASSWORD: test_root_only
+      - name: HTTP routes and forms
+        run: |
+          php -r 'file_put_contents("app/config.php", "<?php return " . var_export(["dsn"=>getenv("EEMS_TEST_DSN"),"db_user"=>getenv("EEMS_TEST_USER"),"db_password"=>getenv("EEMS_TEST_PASSWORD"),"demo_mode"=>true,"email_enabled"=>false,"timezone"=>"Asia/Kolkata"],true) . ";");'
+          php -S 127.0.0.1:8089 > /tmp/eems-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" || true; rm -f app/config.php; cat /tmp/eems-http.log' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8089/ > /dev/null && break; sleep 1; done
+          python3 tests/http_smoke.py
+        env:
+          EEMS_TEST_DSN: mysql:host=127.0.0.1;port=3306;dbname=eems_test;charset=utf8mb4
+          EEMS_TEST_USER: root
+          EEMS_TEST_PASSWORD: test_root_only
